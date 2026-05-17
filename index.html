@@ -1,0 +1,2147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>CourtGlint · Tennis moments that spark</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Intel+One+Mono:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --pill-dark: #1f1c1c;
+      --pill-mid: #716767;
+      --form-bg: #393636;
+      --input-bg: #d9d9d9;
+      --today-num: #b63c3c;
+      --phone-w: 402px;
+      --phone-h: 874px;
+      --grad-calendar: linear-gradient(180deg, #fbecd0 0%, #e4c6ab 43.75%, #cda087 78.365%, #a8624d 100%);
+      --grad-select: linear-gradient(180deg, #fff7e8 0%, #fbecd0 14.42%, #e4c6ab 61.54%, #cda087 99.99%, #a8624d 100%);
+      --font-mono: "Intel One Mono", "Courier New", monospace;
+      --font-cjk: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: #1a1a1a;
+      font-family: var(--font-cjk);
+    }
+    .phone {
+      width: var(--phone-w);
+      height: var(--phone-h);
+      border-radius: 40px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,.45);
+      position: relative;
+      background: var(--grad-calendar);
+    }
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow: hidden;
+    }
+    .screen.active { display: block; }
+    .screen.has-bottom-nav { padding-bottom: 73px; }
+    .screen-scroll {
+      position: absolute;
+      inset: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* —— 底部导航：日历页 1:2 / 汇总页 44:160 —— */
+    .bottom-nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 402px;
+      height: 73px;
+      z-index: 30;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .bottom-nav-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 402px;
+      height: 42.66px;
+      pointer-events: none;
+    }
+    .bottom-nav-bump {
+      position: absolute;
+      width: 48.28px;
+      height: 46.66px;
+      pointer-events: none;
+    }
+    .bottom-nav.on-calendar .bottom-nav-bump--calendar {
+      left: 107px;
+      bottom: 25px;
+      display: block;
+    }
+    .bottom-nav.on-calendar .bottom-nav-bump--summary {
+      display: none;
+    }
+    .bottom-nav.on-summary .bottom-nav-bump--summary {
+      left: 234px;
+      bottom: 26px;
+      display: block;
+    }
+    .bottom-nav.on-summary .bottom-nav-bump--calendar {
+      display: none;
+    }
+    .bottom-nav-btn {
+      position: absolute;
+      pointer-events: auto;
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+    .bottom-nav-btn img {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+    /* 凸起内图标：与圆形同框，flex 居中 */
+    .bottom-nav.on-calendar .bottom-nav-btn--calendar {
+      left: 107px;
+      bottom: 25px;
+      width: 48.28px;
+      height: 46.66px;
+    }
+    .bottom-nav.on-calendar .bottom-nav-btn--summary {
+      left: 236px;
+      bottom: 9px;
+      width: 32px;
+      height: 32px;
+    }
+    .bottom-nav.on-summary .bottom-nav-btn--calendar {
+      left: 108px;
+      bottom: 9px;
+      width: 32px;
+      height: 32px;
+    }
+    .bottom-nav.on-summary .bottom-nav-btn--summary {
+      left: 234px;
+      bottom: 26px;
+      width: 48.28px;
+      height: 46.66px;
+    }
+
+    /* —— 日历 —— */
+    #screen-calendar {
+      background: var(--grad-calendar);
+    }
+    .cal-header {
+      position: absolute;
+      top: 92px;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      height: 22px;
+      z-index: 2;
+    }
+    .cal-header h2 {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: #000;
+      text-align: center;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+    .month-nav {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .month-nav img { width: 16px; height: 16px; display: block; }
+    .month-nav--prev { transform: rotate(-90deg); }
+    .month-nav--next { transform: rotate(90deg); }
+    .weekdays {
+      position: absolute;
+      top: 151px;
+      left: 0;
+      right: 0;
+      display: grid;
+      grid-template-columns: repeat(7, 38px);
+      gap: 0 14px;
+      justify-content: center;
+      font-size: 12px;
+      color: #000;
+      line-height: 15px;
+    }
+    .weekdays span { text-align: center; }
+    .days {
+      position: absolute;
+      top: 185px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: grid;
+      grid-template-columns: repeat(7, 38px);
+      gap: 19px 14px;
+      justify-items: center;
+    }
+    .day-cell {
+      width: 38px;
+      height: 38px;
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .day-cell.empty { pointer-events: none; }
+    .day-bg {
+      width: 38px;
+      height: 38px;
+      display: block;
+      pointer-events: none;
+    }
+    .day-num {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .day-cell:not(.today):not(.practiced) .day-num {
+      color: #fff;
+    }
+    .day-cell.today .day-num { color: var(--today-num); }
+    .day-cell.practiced .day-star-img {
+      width: 50px;
+      height: 44px;
+      display: block;
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,.18));
+    }
+    .day-cell.planned .day-plan-marker {
+      width: 47px;
+      height: 51px;
+      display: block;
+      pointer-events: none;
+    }
+    .day-cell.planned .day-num {
+      color: #fff;
+    }
+
+    /* —— 计划打球 —— */
+    #screen-plan {
+      background: var(--form-bg);
+    }
+    #screen-plan .screen-back {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+    #screen-plan .screen-back:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+    #screen-plan .screen-back-arrow {
+      filter: brightness(0) invert(1);
+    }
+    .plan-panel {
+      position: absolute;
+      left: 40px;
+      top: 162px;
+      width: 318px;
+      height: 487px;
+      background: var(--pill-mid);
+      border-radius: 27px;
+      pointer-events: none;
+    }
+    .plan-ball {
+      position: absolute;
+      left: 55px;
+      top: 172px;
+      width: 29.021px;
+      height: 31px;
+      display: block;
+      pointer-events: none;
+    }
+    /* 胶囊开关：Figma 24:384 / 24:402（24:309 / 24:387） */
+    .plan-toggle {
+      --toggle-inset: 6px;
+      position: absolute;
+      left: 290px;
+      top: 174px;
+      width: 51px;
+      height: 23.855px;
+      padding: 0;
+      border: 4px solid #3b3636;
+      border-radius: 999px;
+      background: transparent;
+      cursor: pointer;
+      z-index: 2;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    .plan-toggle-fill {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: #b3a6a6;
+      transition: background 0.2s ease;
+      pointer-events: none;
+    }
+    .plan-toggle[aria-pressed="true"] .plan-toggle-fill {
+      background: rgba(88, 243, 100, 0.88);
+    }
+    .plan-toggle-knob {
+      position: absolute;
+      top: 50%;
+      left: var(--toggle-inset);
+      width: 13px;
+      height: 14px;
+      transform: translateY(-50%);
+      transition: left 0.2s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .plan-toggle[aria-pressed="true"] .plan-toggle-knob {
+      left: 33px;
+    }
+    .plan-note-label {
+      position: absolute;
+      left: 57px;
+      top: 235px;
+      font-family: var(--font-mono), var(--font-cjk);
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .plan-note {
+      position: absolute;
+      left: 55px;
+      top: 268px;
+      width: 286px;
+      height: 266px;
+      border: none;
+      border-radius: 27px;
+      background: var(--input-bg);
+      padding: 12px 14px;
+      font-family: var(--font-mono), var(--font-cjk);
+      font-size: 14px;
+      font-weight: 700;
+      color: #000;
+      letter-spacing: 2.1px;
+      line-height: 22px;
+      resize: none;
+    }
+    .plan-note:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .plan-reminder-label {
+      position: absolute;
+      left: 55px;
+      top: 574px;
+      font-family: var(--font-mono), var(--font-cjk);
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .plan-reminder-lead {
+      position: absolute;
+      left: 186px;
+      top: 570px;
+      width: 95px;
+      height: 29px;
+      border: none;
+      border-radius: 27px;
+      background: var(--input-bg);
+      padding: 0 6px;
+      font-family: var(--font-mono), var(--font-cjk);
+      font-size: 11px;
+      font-weight: 700;
+      color: #000;
+      text-align: center;
+      letter-spacing: 0;
+    }
+    .plan-reminder-lead:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .plan-toggle--reminder {
+      top: 573px;
+    }
+    .plan-toggle:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* —— 选类型 —— */
+    #screen-select {
+      background: var(--grad-select);
+      --pill-mid: #706767;
+    }
+    .screen-back {
+      position: absolute;
+      top: 48px;
+      left: 20px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px 8px 10px;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-family: var(--font-cjk);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .screen-back-arrow {
+      width: 12px;
+      height: 12px;
+      display: block;
+      flex-shrink: 0;
+      transform: rotate(-90deg);
+    }
+    #screen-select .screen-back {
+      background: rgba(0, 0, 0, 0.08);
+      color: #1f1c1c;
+    }
+    #screen-select .screen-back:hover {
+      background: rgba(0, 0, 0, 0.14);
+    }
+    #screen-record .screen-back {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+    #screen-record .screen-back:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+    #screen-record .screen-back-arrow {
+      filter: brightness(0) invert(1);
+    }
+    .racket-stage {
+      position: absolute;
+      left: 41px;
+      top: 105px;
+      width: 298px;
+      height: 332px;
+      overflow: hidden;
+    }
+    .racket-stage img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: block;
+      pointer-events: none;
+    }
+    .racket-stage .anim-frame img {
+      width: 298px;
+      height: 332px;
+      object-fit: contain;
+      object-position: center top;
+    }
+    .anim-frame {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .anim-frame--1 { animation: frame-cycle 2.4s steps(1, end) infinite; animation-delay: 0s; }
+    .anim-frame--2 { animation: frame-cycle 2.4s steps(1, end) infinite; animation-delay: 0s; }
+    .anim-frame--3 { animation: frame-cycle 2.4s steps(1, end) infinite; animation-delay: 0s; }
+    .anim-frame--4 { animation: frame-cycle 2.4s steps(1, end) infinite; animation-delay: 0s; }
+    @keyframes frame-cycle {
+      0%, 24.99% { opacity: 1; }
+      25%, 100% { opacity: 0; }
+    }
+    .anim-frame--2 { animation-name: frame-cycle-2; }
+    .anim-frame--3 { animation-name: frame-cycle-3; }
+    .anim-frame--4 { animation-name: frame-cycle-4; }
+    @keyframes frame-cycle-2 {
+      0%, 24.99% { opacity: 0; }
+      25%, 49.99% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    @keyframes frame-cycle-3 {
+      0%, 49.99% { opacity: 0; }
+      50%, 74.99% { opacity: 1; }
+      75%, 100% { opacity: 0; }
+    }
+    @keyframes frame-cycle-4 {
+      0%, 74.99% { opacity: 0; }
+      75%, 100% { opacity: 1; }
+    }
+    .score-pill {
+      position: absolute;
+      left: 168px;
+      width: 66px;
+      height: 38px;
+      border: none;
+      padding: 0;
+      background: none;
+    }
+    .score-pill img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .score-pill--top { top: 382px; }
+    .score-pill--bottom { top: 752px; }
+    .type-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 468px;
+    }
+    .type-btn {
+      position: absolute;
+      width: 148px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+    }
+    .type-btn[data-index="0"] { top: 0; left: 126px; height: 39px; }
+    .type-btn[data-index="1"] { top: 70px; left: 124px; height: 37px; }
+    .type-btn[data-index="2"] { top: 138px; left: 126px; height: 38px; }
+    .type-btn[data-index="3"] { top: 207px; left: 124px; height: 38px; }
+    .type-btn img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .type-btn.selected {
+      outline: 2px solid #f5c842;
+      outline-offset: 1px;
+      border-radius: 30px;
+    }
+
+    /* —— 记录汇总（Figma 44:160） —— */
+    #screen-summary {
+      background: var(--grad-select);
+      overflow: visible;
+    }
+    .summary-screen-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      z-index: 0;
+    }
+    #screen-summary .summary-photos-wrap,
+    #screen-summary .summary-text-wrap {
+      z-index: 1;
+    }
+    .summary-photos-wrap {
+      position: absolute;
+      left: 46px;
+      top: 50px;
+      width: 310px;
+      height: 276px;
+      background: #dbb79d;
+      border-radius: 27px;
+      overflow: visible;
+    }
+    .summary-photos-stack {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+    }
+    .summary-photo-card {
+      position: absolute;
+      border: none;
+      padding: 0;
+      overflow: visible;
+      cursor: pointer;
+      transform-origin: center center;
+    }
+    .summary-photo-card--1 {
+      width: 146px;
+      height: 193px;
+    }
+    .summary-photo-card--0,
+    .summary-photo-card--2,
+    .summary-photo-card--3 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+    }
+    .summary-photo-card .photo-card-face {
+      position: relative;
+      width: 146px;
+      height: 193px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .summary-photo-card .photo-card-face.has-photo,
+    .summary-photo-card--1.has-photo {
+      background: transparent !important;
+    }
+    .summary-photo-card img,
+    .summary-photo-card video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .summary-photo-card:disabled {
+      cursor: default;
+      opacity: 1;
+    }
+    /* Figma 44:160 — 叠放顺序自下而上：more → 照片3 → 照片2 → 照片1 */
+    .summary-photo-card--0 {
+      left: -15px;
+      top: 30px;
+      width: 177.3px;
+      height: 215.42px;
+      transform: rotate(-10deg);
+      z-index: 4;
+    }
+    .summary-photo-card--0 .photo-card-face {
+      background: #613838;
+    }
+    .summary-photo-card--1 {
+      left: 55px;
+      top: 41px;
+      background: #9a6565;
+      z-index: 3;
+    }
+    .summary-photo-card--2 {
+      left: 73.35px;
+      top: 29.79px;
+      width: 177.3px;
+      height: 215.42px;
+      transform: rotate(10deg);
+      z-index: 2;
+    }
+    .summary-photo-card--2 .photo-card-face {
+      background: #c78484;
+    }
+    .summary-photo-card--3 {
+      left: 89px;
+      top: 22px;
+      width: 203.21px;
+      height: 231.3px;
+      transform: rotate(20deg);
+      z-index: 1;
+    }
+    .summary-photo-card--3 .photo-card-face {
+      background: #d39494;
+    }
+    /* 标签为稿面绝对坐标（44:382–387），不随卡片旋转 */
+    .summary-photo-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+    }
+    .summary-photo-labels .photo-label {
+      position: absolute;
+      font-family: var(--font-cjk);
+      font-size: 12px;
+      font-weight: 400;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .summary-photo-label--3 { left: 246px; top: 90px; }
+    .summary-text-wrap {
+      position: absolute;
+      left: 46px;
+      top: 351px;
+      width: 310px;
+      height: 398px;
+      background: #e8ccb1;
+      border-radius: 27px;
+      overflow: hidden;
+    }
+    .summary-text-stack {
+      position: absolute;
+      left: 39px;
+      top: 27px;
+      width: 232px;
+    }
+    .summary-text-layer {
+      position: relative;
+      width: 232px;
+      border: none;
+      text-align: left;
+      padding: 18px 16px 18px 46px;
+      margin-bottom: 0;
+      cursor: pointer;
+      font-family: var(--font-cjk);
+      font-size: 12px;
+      font-weight: 400;
+      color: #fff;
+      line-height: normal;
+    }
+    .summary-text-layer + .summary-text-layer {
+      margin-top: -15px;
+    }
+    .summary-text-layer--0 {
+      height: 132px;
+      background: #613838;
+      z-index: 4;
+    }
+    .summary-text-layer--1 {
+      height: 105px;
+      background: #9a6565;
+      z-index: 3;
+    }
+    .summary-text-layer--2 {
+      height: 105px;
+      background: #c78484;
+      z-index: 2;
+    }
+    .summary-text-layer .line-date {
+      display: block;
+      margin-bottom: 4px;
+    }
+    .summary-text-layer .line-body {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .summary-text-more {
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 20px;
+      border: none;
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.08);
+      font-family: var(--font-cjk);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      color: #1f1c1c;
+      cursor: pointer;
+    }
+    .summary-text-more:hover {
+      background: rgba(0, 0, 0, 0.14);
+    }
+    .summary-text-empty {
+      position: absolute;
+      left: 85px;
+      top: 48px;
+      width: 232px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.75);
+      text-align: center;
+    }
+
+    /* —— 电子相册 / 文字汇总 —— */
+    #screen-album,
+    #screen-text-list {
+      background: var(--form-bg);
+    }
+    .subpage-scroll {
+      position: absolute;
+      inset: 48px 0 0;
+      overflow-y: auto;
+      padding: 16px 20px 24px;
+    }
+    .album-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .album-item {
+      border: none;
+      padding: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      width: 100%;
+      height: auto;
+      background: transparent;
+      cursor: pointer;
+    }
+    .album-item img,
+    .album-item video {
+      width: 100%;
+      height: auto;
+      display: block;
+      vertical-align: top;
+    }
+    .text-list-item {
+      display: block;
+      width: 100%;
+      border: none;
+      text-align: left;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      border-radius: 16px;
+      background: var(--pill-mid);
+      color: #fff;
+      cursor: pointer;
+      font-family: var(--font-mono), var(--font-cjk);
+    }
+    .text-list-item .line-date {
+      font-size: 12px;
+      opacity: 0.85;
+      margin-bottom: 8px;
+    }
+    .text-list-item .line-body {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .subpage-empty {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 14px;
+      padding: 48px 16px;
+    }
+
+    /* —— 记录表单（Figma 1:317，画布 402×1279 可纵向滚动） —— */
+    #screen-record {
+      background: #393636;
+    }
+    #screen-record .screen-scroll {
+      background: #393636;
+    }
+    .record-page {
+      position: relative;
+      width: 100%;
+      height: 1279px;
+    }
+    .record-form-bg {
+      position: absolute;
+      left: 33px;
+      top: 193px;
+      width: 338px;
+      height: 1061px;
+      background: #716767;
+      pointer-events: none;
+    }
+    .record-type-wrap {
+      position: absolute;
+      left: 30px;
+      top: 122px;
+      width: 152px;
+      height: 59px;
+      z-index: 2;
+    }
+    .record-type-outer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 152px;
+      height: 59px;
+      background: #1f1c1c;
+      border-radius: 30px;
+    }
+    .record-type-inner {
+      position: absolute;
+      left: 7px;
+      top: 0;
+      width: 140px;
+      height: 46px;
+      background: #716767;
+      border-radius: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .record-type-inner span {
+      font-family: var(--font-mono), var(--font-cjk);
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 3.52px;
+    }
+    .record-star {
+      position: absolute;
+      left: 142px;
+      top: 103px;
+      width: 50px;
+      height: 44px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .record-label {
+      position: absolute;
+      left: 56px;
+      font-family: var(--font-mono), var(--font-cjk);
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .record-label--duration { top: 215px; }
+    .record-label--text { top: 274px; }
+    .record-label--media { top: 691px; }
+    #duration {
+      position: absolute;
+      left: 110px;
+      top: 210px;
+      width: 220px;
+      height: 32px;
+      border: none;
+      background: #d9d9d9;
+      padding: 0 9px;
+      font-family: var(--font-mono), var(--font-cjk);
+      font-size: 14px;
+      font-weight: 700;
+      color: #000;
+      letter-spacing: 2.1px;
+    }
+    #record {
+      position: absolute;
+      left: 110px;
+      top: 266px;
+      width: 220px;
+      height: 397px;
+      border: none;
+      background: #d9d9d9;
+      padding: 8px 9px;
+      font-family: var(--font-mono), var(--font-cjk);
+      font-size: 14px;
+      font-weight: 700;
+      color: #000;
+      letter-spacing: 2.1px;
+      line-height: 22px;
+      resize: none;
+    }
+    .record-media-viewport {
+      position: absolute;
+      left: 110px;
+      top: 724px;
+      width: 220px;
+      height: 424px;
+      background: #d9d9d9;
+      overflow: hidden;
+    }
+    .record-media-hint {
+      position: absolute;
+      left: 18px;
+      top: 184px;
+      width: 99px;
+      font-family: var(--font-cjk);
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.35;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .record-media-viewport.has-media .record-media-hint {
+      display: none;
+    }
+    .record-media-scroll {
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 22px 96px 12px 12px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+    .record-media-item {
+      position: relative;
+      flex: 0 0 auto;
+      overflow: hidden;
+      background: transparent;
+    }
+    .record-media-item img,
+    .record-media-item video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      vertical-align: top;
+    }
+    .record-media-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      z-index: 2;
+    }
+    .record-media-add {
+      position: absolute;
+      left: 123px;
+      top: 272px;
+      width: 80px;
+      height: 128px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: #decaca;
+      cursor: pointer;
+      z-index: 4;
+    }
+    .record-media-add img {
+      width: 49px;
+      height: 48px;
+      display: block;
+    }
+    .record-media-add span {
+      font-family: var(--font-cjk);
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .record-media-add input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .confirm-btn {
+      position: absolute;
+      left: 286px;
+      top: 1198px;
+      width: 70px;
+      height: 33px;
+      border: none;
+      background: #d9d9d9;
+      font-family: var(--font-mono), var(--font-cjk);
+      font-size: 14px;
+      font-weight: 700;
+      color: #000;
+      letter-spacing: 2.1px;
+      cursor: pointer;
+      z-index: 2;
+    }
+    .confirm-btn:hover { filter: brightness(1.05); }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #111;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 24px;
+      font-size: 13px;
+      opacity: 0;
+      transition: transform .3s, opacity .3s;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    .dev-tools {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .dev-tools button {
+      background: #333;
+      color: #ccc;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .dev-tools pre {
+      max-width: 420px;
+      width: 100%;
+      background: #111;
+      color: #666;
+      font-size: 10px;
+      padding: 8px;
+      border-radius: 8px;
+      max-height: 80px;
+      overflow: auto;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-frame { animation: none !important; opacity: 0; }
+      .anim-frame--1 { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone" id="phone">
+    <!-- 日历 -->
+    <div class="screen active has-bottom-nav" id="screen-calendar">
+      <div class="cal-header">
+        <button type="button" class="month-nav month-nav--prev" id="prev-month" aria-label="上月">
+          <img src="assets/9441fc2ad49017b376f57e48b34af556be45d5dc.svg" alt="" />
+        </button>
+        <h2 id="month-label">2026-5</h2>
+        <button type="button" class="month-nav month-nav--next" id="next-month" aria-label="下月">
+          <img src="assets/9441fc2ad49017b376f57e48b34af556be45d5dc.svg" alt="" />
+        </button>
+      </div>
+      <div class="weekdays">
+        <span>周日</span><span>周一</span><span>周二</span><span>周三</span>
+        <span>周四</span><span>周五</span><span>周六</span>
+      </div>
+      <div class="days" id="days-grid"></div>
+    </div>
+
+    <!-- 计划打球（未来日期） -->
+    <div class="screen" id="screen-plan">
+      <button type="button" class="screen-back" id="back-from-plan" aria-label="返回日历">
+        <img class="screen-back-arrow" src="assets/9441fc2ad49017b376f57e48b34af556be45d5dc.svg" alt="" />
+        <span>返回</span>
+      </button>
+      <div class="plan-panel" aria-hidden="true"></div>
+      <img class="plan-ball" src="assets/plan-tennis-ball.svg" alt="" />
+      <button type="button" class="plan-toggle" id="plan-toggle" aria-pressed="false" aria-label="标记这天要打球">
+        <span class="plan-toggle-fill" aria-hidden="true"></span>
+        <img class="plan-toggle-knob" src="assets/plan-toggle-knob-off.svg" alt="" />
+      </button>
+      <p class="plan-note-label">备注（选填）：</p>
+      <textarea class="plan-note" id="plan-note" placeholder="场地、搭档、训练重点…" disabled></textarea>
+      <p class="plan-reminder-label">定场提醒</p>
+      <input type="text" class="plan-reminder-lead" id="plan-reminder-lead" placeholder="（可选）如两天前" disabled />
+      <button type="button" class="plan-toggle plan-toggle--reminder" id="plan-reminder-toggle" aria-pressed="false" aria-label="开启定场提醒" disabled>
+        <span class="plan-toggle-fill" aria-hidden="true"></span>
+        <img class="plan-toggle-knob" src="assets/plan-toggle-knob-off.svg" alt="" />
+      </button>
+    </div>
+
+    <!-- 选类型 -->
+    <div class="screen" id="screen-select">
+      <button type="button" class="screen-back" id="back-from-select" aria-label="返回日历">
+        <img class="screen-back-arrow" src="assets/9441fc2ad49017b376f57e48b34af556be45d5dc.svg" alt="" />
+        <span>返回</span>
+      </button>
+      <div class="racket-stage" aria-hidden="true">
+        <div class="anim-frame anim-frame--1"><img src="assets/select-anim-frame-1.svg" alt="" /></div>
+        <div class="anim-frame anim-frame--2"><img src="assets/select-anim-frame-2.svg" alt="" /></div>
+        <div class="anim-frame anim-frame--3"><img src="assets/select-anim-frame-3.svg" alt="" /></div>
+        <div class="anim-frame anim-frame--4"><img src="assets/select-anim-frame-4.svg?v=instance-1-266" alt="" /></div>
+      </div>
+      <div class="score-pill score-pill--top" aria-hidden="true">
+        <img src="assets/select-score-top.svg" alt="" />
+      </div>
+      <div class="type-list" id="type-list">
+        <button type="button" class="type-btn" data-type="日常训练" data-index="0" aria-label="日常训练">
+          <img src="assets/select-btn-daily.svg" alt="" />
+        </button>
+        <button type="button" class="type-btn" data-type="比赛" data-index="1" aria-label="比赛">
+          <img src="assets/select-btn-match.svg" alt="" />
+        </button>
+        <button type="button" class="type-btn" data-type="上课" data-index="2" aria-label="上课">
+          <img src="assets/select-btn-class.svg" alt="" />
+        </button>
+        <button type="button" class="type-btn" data-type="其它" data-index="3" aria-label="其它">
+          <img src="assets/select-btn-other.svg" alt="" />
+        </button>
+      </div>
+      <div class="score-pill score-pill--bottom" aria-hidden="true">
+        <img src="assets/select-score-bottom.svg" alt="" />
+      </div>
+    </div>
+
+    <!-- 记录汇总 -->
+    <div class="screen has-bottom-nav" id="screen-summary">
+      <img class="summary-screen-bg" src="assets/summary-bg.svg" alt="" />
+      <div class="summary-photos-wrap">
+        <div class="summary-photos-stack" id="summary-photos-stack"></div>
+        <div class="summary-photo-labels" aria-hidden="true">
+          <span class="photo-label summary-photo-label--3">more</span>
+        </div>
+      </div>
+      <div class="summary-text-wrap">
+        <div class="summary-text-stack" id="summary-text-preview"></div>
+        <button type="button" class="summary-text-more" id="summary-text-more" aria-label="更多文字记录">更多</button>
+      </div>
+    </div>
+
+    <!-- 电子相册 -->
+    <div class="screen" id="screen-album">
+      <button type="button" class="screen-back" id="back-from-album" aria-label="返回汇总">
+        <img class="screen-back-arrow" src="assets/9441fc2ad49017b376f57e48b34af556be45d5dc.svg" alt="" />
+        <span>返回</span>
+      </button>
+      <div class="subpage-scroll">
+        <div class="album-grid" id="album-grid"></div>
+      </div>
+    </div>
+
+    <!-- 文字记录汇总 -->
+    <div class="screen" id="screen-text-list">
+      <button type="button" class="screen-back" id="back-from-text-list" aria-label="返回汇总">
+        <img class="screen-back-arrow" src="assets/9441fc2ad49017b376f57e48b34af556be45d5dc.svg" alt="" />
+        <span>返回</span>
+      </button>
+      <div class="subpage-scroll" id="text-list-scroll"></div>
+    </div>
+
+    <!-- 记录 -->
+    <div class="screen" id="screen-record">
+      <div class="screen-scroll record-scroll">
+        <div class="record-page">
+          <button type="button" class="screen-back" id="back-from-record" aria-label="返回">
+            <img class="screen-back-arrow" src="assets/9441fc2ad49017b376f57e48b34af556be45d5dc.svg" alt="" />
+            <span>返回</span>
+          </button>
+          <div class="record-form-bg" aria-hidden="true"></div>
+          <div class="record-type-wrap">
+            <div class="record-type-outer"></div>
+            <div class="record-type-inner"><span id="record-type-label">日常训练</span></div>
+          </div>
+          <img class="record-star" src="assets/record-star-deco.svg" alt="" />
+          <label class="record-label record-label--duration" for="duration">时长：</label>
+          <input type="text" id="duration" />
+          <label class="record-label record-label--text" for="record">记录：</label>
+          <textarea id="record"></textarea>
+          <span class="record-label record-label--media">照片/视频：</span>
+          <div class="record-media-viewport" id="record-media-viewport">
+            <p class="record-media-hint">备注，这个框可以右滑看更多照片</p>
+            <div class="record-media-scroll" id="record-media-grid"></div>
+            <label class="record-media-add">
+              <img src="assets/record-add-btn.svg" alt="" />
+              <span>add</span>
+              <input type="file" id="media-input" accept="image/*,video/*" multiple />
+            </label>
+          </div>
+          <button type="button" class="confirm-btn" id="confirm-btn">确认</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav on-calendar" id="bottom-nav" aria-label="主导航">
+      <img class="bottom-nav-bar" src="assets/nav-bar-shape.svg" alt="" />
+      <img class="bottom-nav-bump bottom-nav-bump--calendar" src="assets/nav-bump-on-calendar.svg" alt="" />
+      <img class="bottom-nav-bump bottom-nav-bump--summary" src="assets/nav-bump-on-summary.svg" alt="" />
+      <button type="button" class="bottom-nav-btn bottom-nav-btn--calendar" data-tab="calendar" id="nav-calendar" aria-label="日历">
+        <img src="assets/nav-icon-calendar.svg" alt="" />
+      </button>
+      <button type="button" class="bottom-nav-btn bottom-nav-btn--summary" data-tab="summary" id="nav-summary" aria-label="记录汇总">
+        <img src="assets/nav-icon-folders.svg" alt="" />
+      </button>
+    </nav>
+  </div>
+
+  <div class="dev-tools">
+    <button type="button" id="reset-data">清空测试数据</button>
+    <pre id="debug"></pre>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "courtglint-v1";
+    const STORAGE_KEY_LEGACY = ["tennis-ai-proto-v1", "huiji-v1", "rallylog-v1"];
+    const ASSETS = {
+      dayCircle: "assets/7350b3de2417e3f8a23d256bdc87da669a9d4114.svg",
+      tennisBall: "assets/69cf08b6a02475021efd4366a2c1fa58b7921eb2.svg",
+      star: "assets/154450f841102fa0600769ddb03ca465e7dfa6de.svg",
+      planMarker: "assets/calendar-plan-marker.svg",
+      planBall: "assets/plan-tennis-ball.svg",
+      planBallMarked: "assets/plan-tennis-ball-marked.svg",
+      planKnobOff: "assets/plan-toggle-knob-off.svg",
+      planKnobOn: "assets/plan-toggle-knob-on.svg",
+    };
+    const RECORD_HINTS = {
+      "日常训练": "训练内容（多球/比赛等）；\n反思（动作/战术思维等）；\n......",
+      "比赛": "比赛战况\n......",
+      "上课": "上课内容\n......",
+      "其它": "训练内容（多球/比赛等）；\n反思（动作/战术思维等）；\n......",
+    };
+
+    let state = {
+      view: "calendar",
+      year: new Date().getFullYear(),
+      month: new Date().getMonth(),
+      pendingDate: null,
+      selectedType: null,
+      recordReturnTo: "select",
+      recordMedia: [],
+    };
+
+    /** 浏览器 localStorage 通常仅 ~5–10MB；base64 还会膨胀约 4/3 */
+    const MAX_VIDEO_BYTES = 5 * 1024 * 1024;
+    const COMPRESS_IMAGE_OVER_BYTES = 1.5 * 1024 * 1024;
+    const IMAGE_MAX_EDGE = 2048;
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+        for (const key of STORAGE_KEY_LEGACY) {
+          const legacy = localStorage.getItem(key);
+          if (legacy) {
+            localStorage.setItem(STORAGE_KEY, legacy);
+            return JSON.parse(legacy);
+          }
+        }
+        return {};
+      } catch { return {}; }
+    }
+    function saveStore(store) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        return true;
+      } catch (err) {
+        const quota =
+          err && (err.name === "QuotaExceededError" || err.code === 22 || err.code === 1014);
+        showToast(
+          quota
+            ? "本地存储已满，请删除旧记录或上传更小的照片/视频（建议单文件 < 5MB）"
+            : "保存失败，请稍后重试"
+        );
+        return false;
+      }
+    }
+    function readFileAsDataUrl(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = () => rej(new Error("read failed"));
+        r.readAsDataURL(file);
+      });
+    }
+    function loadImageFromDataUrl(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("image load failed"));
+        img.src = dataUrl;
+      });
+    }
+    async function compressImageDataUrl(dataUrl, fileName) {
+      const img = await loadImageFromDataUrl(dataUrl);
+      let w = img.naturalWidth;
+      let h = img.naturalHeight;
+      const maxEdge = IMAGE_MAX_EDGE;
+      if (w > maxEdge || h > maxEdge) {
+        const scale = maxEdge / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      let quality = 0.88;
+      let out = canvas.toDataURL("image/jpeg", quality);
+      const targetChars = 2.8 * 1024 * 1024 * (4 / 3);
+      while (out.length > targetChars && quality > 0.45) {
+        quality -= 0.08;
+        out = canvas.toDataURL("image/jpeg", quality);
+      }
+      if (out.length > 4 * 1024 * 1024 * (4 / 3)) {
+        throw new Error("compress still too large");
+      }
+      return { dataUrl: out, width: w, height: h, name: fileName.replace(/\.\w+$/i, "") + ".jpg" };
+    }
+    async function prepareMediaFromFile(file) {
+      const isVideo = file.type.startsWith("video/");
+      const isImage = file.type.startsWith("image/");
+      if (!isVideo && !isImage) return null;
+      if (isVideo && file.size > MAX_VIDEO_BYTES) {
+        showToast(`视频过大（${(file.size / 1024 / 1024).toFixed(1)}MB），CourtGlint 本地存储请使用 5MB 以内的文件`);
+        return null;
+      }
+      let dataUrl = await readFileAsDataUrl(file);
+      let width;
+      let height;
+      let name = file.name;
+      if (isImage && file.size > COMPRESS_IMAGE_OVER_BYTES) {
+        try {
+          const c = await compressImageDataUrl(dataUrl, file.name);
+          dataUrl = c.dataUrl;
+          width = c.width;
+          height = c.height;
+          name = c.name;
+          showToast(`已压缩大图（${(file.size / 1024 / 1024).toFixed(1)}MB → 约 ${(dataUrl.length * 0.75 / 1024 / 1024).toFixed(1)}MB）`);
+        } catch {
+          showToast("图片过大且压缩失败，请换一张较小的照片");
+          return null;
+        }
+      } else {
+        const dims = await readMediaDimensions(file, dataUrl);
+        width = dims?.width;
+        height = dims?.height;
+      }
+      if (isVideo && dataUrl.length > MAX_VIDEO_BYTES * (4 / 3)) {
+        showToast("视频编码后仍超出本地存储上限，请使用更短或更小的视频");
+        return null;
+      }
+      return {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        type: isVideo ? "video" : "image",
+        dataUrl,
+        name,
+        width,
+        height,
+      };
+    }
+    function dateKey(y, m, d) {
+      return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+    function parseDateKey(key) {
+      const [y, m, d] = key.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function startOfDay(d) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+    function isToday(y, m, d) {
+      const t = new Date();
+      return t.getFullYear() === y && t.getMonth() === m && t.getDate() === d;
+    }
+    function isFutureDateKey(key) {
+      return startOfDay(parseDateKey(key)) > startOfDay(new Date());
+    }
+    function clearPlan(key) {
+      const store = loadStore();
+      if (!store.plans?.[key]) return;
+      delete store.plans[key];
+      saveStore(store);
+    }
+    function purgeExpiredPlans() {
+      const store = loadStore();
+      if (!store.plans) return;
+      const today = startOfDay(new Date());
+      let changed = false;
+      for (const key of Object.keys(store.plans)) {
+        if (startOfDay(parseDateKey(key)) <= today) {
+          delete store.plans[key];
+          changed = true;
+        }
+      }
+      if (changed) saveStore(store);
+    }
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    function showView(name) {
+      state.view = name;
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      const screen = document.getElementById(`screen-${name}`);
+      if (screen) screen.classList.add("active");
+      const nav = document.getElementById("bottom-nav");
+      const showNav = name === "calendar" || name === "summary";
+      nav.style.display = showNav ? "block" : "none";
+      nav.classList.remove("on-calendar", "on-summary");
+      if (name === "calendar") nav.classList.add("on-calendar");
+      if (name === "summary") nav.classList.add("on-summary");
+      if (name === "summary") renderSummary();
+      if (name === "album") renderAlbum();
+      if (name === "text-list") renderTextList();
+      updateDebug();
+    }
+    function updateDebug() {
+      const store = loadStore();
+      const mediaN = getAllMediaItems().length;
+      document.getElementById("debug").textContent =
+        `view=${state.view} pending=${state.pendingDate ?? "—"} return=${state.recordReturnTo} media=${mediaN} entries=${Object.keys(store.entries || {}).join(",") || "—"} plans=${Object.keys(store.plans || {}).join(",") || "—"}`;
+    }
+    function getAllMediaItems() {
+      const store = loadStore();
+      const items = [];
+      for (const [dk, entry] of Object.entries(store.entries || {})) {
+        for (const m of entry.media || []) {
+          items.push({ ...m, dateKey: dk, savedAt: entry.savedAt || 0, typeLabel: entry.type });
+        }
+      }
+      items.sort((a, b) => b.savedAt - a.savedAt);
+      return items;
+    }
+    function readImageDimensions(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      });
+    }
+    function readVideoDimensions(dataUrl) {
+      return new Promise((resolve) => {
+        const v = document.createElement("video");
+        v.preload = "metadata";
+        v.onloadedmetadata = () => resolve({ width: v.videoWidth, height: v.videoHeight });
+        v.onerror = () => resolve(null);
+        v.src = dataUrl;
+      });
+    }
+    async function readMediaDimensions(file, dataUrl) {
+      if (file.type.startsWith("video/")) return readVideoDimensions(dataUrl);
+      if (file.type.startsWith("image/")) return readImageDimensions(dataUrl);
+      return null;
+    }
+    async function getSummaryPreviewPhotos() {
+      const preview = [];
+      for (const item of getAllMediaItems()) {
+        if (preview.length >= 3) break;
+        if (item.type !== "image") continue;
+        preview.push(item);
+      }
+      return preview;
+    }
+    function getAllTextEntries() {
+      const store = loadStore();
+      return Object.entries(store.entries || {})
+        .filter(([, e]) => (e.record || "").trim())
+        .map(([dk, e]) => ({ dateKey: dk, ...e }))
+        .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    }
+    const RECORD_MEDIA_MAX_W = 128;
+    const RECORD_MEDIA_MAX_H = 128;
+    const SUMMARY_PHOTO_MAX_W = 146;
+    const SUMMARY_PHOTO_MAX_H = 193;
+
+    function mediaAspect(item) {
+      const w = Number(item.width) || 3;
+      const h = Number(item.height) || 4;
+      return { w, h };
+    }
+    function mediaBoxSize(w, h, maxW, maxH) {
+      const scale = Math.min(maxW / w, maxH / h);
+      return {
+        width: Math.max(1, Math.round(w * scale)),
+        height: Math.max(1, Math.round(h * scale)),
+      };
+    }
+    function applyMediaBox(el, item, maxW, maxH) {
+      const { w, h } = mediaAspect(item);
+      const { width, height } = mediaBoxSize(w, h, maxW, maxH);
+      el.style.width = `${width}px`;
+      el.style.height = `${height}px`;
+      if (el.classList.contains("record-media-item")) {
+        el.style.flexBasis = `${width}px`;
+      }
+    }
+    function applyAlbumItemAspect(btn, item) {
+      const { w, h } = mediaAspect(item);
+      btn.style.aspectRatio = `${w} / ${h}`;
+    }
+    function mediaThumbEl(item) {
+      if (item.type === "video") {
+        const v = document.createElement("video");
+        v.src = item.dataUrl;
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = "metadata";
+        return v;
+      }
+      const img = document.createElement("img");
+      img.src = item.dataUrl;
+      img.alt = "";
+      return img;
+    }
+    function renderRecordMedia() {
+      const grid = document.getElementById("record-media-grid");
+      const viewport = document.getElementById("record-media-viewport");
+      grid.innerHTML = "";
+      if (viewport) viewport.classList.toggle("has-media", state.recordMedia.length > 0);
+      state.recordMedia.forEach((item) => {
+        const wrap = document.createElement("div");
+        wrap.className = "record-media-item";
+        applyMediaBox(wrap, item, RECORD_MEDIA_MAX_W, RECORD_MEDIA_MAX_H);
+        wrap.appendChild(mediaThumbEl(item));
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "record-media-remove";
+        rm.setAttribute("aria-label", "删除");
+        rm.textContent = "×";
+        rm.addEventListener("click", () => {
+          state.recordMedia = state.recordMedia.filter((m) => m.id !== item.id);
+          renderRecordMedia();
+          const key = state.pendingDate;
+          if (key && state.recordReturnTo === "select") {
+            saveDraft(key, { media: state.recordMedia, lastPage: "recordForm" });
+          }
+        });
+        wrap.appendChild(rm);
+        grid.appendChild(wrap);
+      });
+    }
+    async function renderSummary() {
+      const previewPhotos = await getSummaryPreviewPhotos();
+      const photoStack = document.getElementById("summary-photos-stack");
+      photoStack.innerHTML = "";
+      for (let i = 0; i < 4; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `summary-photo-card summary-photo-card--${i}`;
+        const face =
+          i === 1
+            ? btn
+            : (() => {
+                const el = document.createElement("span");
+                el.className = "photo-card-face";
+                btn.appendChild(el);
+                return el;
+              })();
+        const item = i < 3 ? previewPhotos[i] : null;
+        if (i === 3) {
+          btn.setAttribute("aria-label", "more，进入相片记录");
+          btn.addEventListener("click", () => {
+            renderAlbum();
+            showView("album");
+          });
+        } else if (item) {
+          applyMediaBox(face, item, SUMMARY_PHOTO_MAX_W, SUMMARY_PHOTO_MAX_H);
+          face.classList.add("has-photo");
+          face.appendChild(mediaThumbEl(item));
+          btn.setAttribute("aria-label", `照片 ${item.dateKey}`);
+          btn.addEventListener("click", () => openRecordFromSummary(item.dateKey, "summary"));
+        } else {
+          btn.disabled = true;
+        }
+        photoStack.appendChild(btn);
+      }
+      const texts = getAllTextEntries();
+      const preview = document.getElementById("summary-text-preview");
+      preview.innerHTML = "";
+      const show = texts.slice(0, 3);
+      if (!show.length) {
+        const p = document.createElement("p");
+        p.className = "summary-text-empty";
+        p.textContent = "暂无文字记录";
+        preview.appendChild(p);
+      } else {
+        show.forEach((entry, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `summary-text-layer summary-text-layer--${idx}`;
+          btn.innerHTML = `<span class="line-date">${entry.dateKey}</span><span class="line-body">${escapeHtml((entry.record || "").trim())}</span>`;
+          btn.addEventListener("click", () => openRecordFromSummary(entry.dateKey, "summary"));
+          preview.appendChild(btn);
+        });
+      }
+    }
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function renderAlbum() {
+      const grid = document.getElementById("album-grid");
+      grid.innerHTML = "";
+      const items = getAllMediaItems();
+      if (!items.length) {
+        grid.innerHTML = '<p class="subpage-empty">暂无照片或视频</p>';
+        return;
+      }
+      items.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "album-item";
+        applyAlbumItemAspect(btn, item);
+        btn.appendChild(mediaThumbEl(item));
+        btn.addEventListener("click", () => openRecordFromSummary(item.dateKey, "album"));
+        grid.appendChild(btn);
+      });
+    }
+    function renderTextList() {
+      const wrap = document.getElementById("text-list-scroll");
+      wrap.innerHTML = "";
+      const texts = getAllTextEntries();
+      if (!texts.length) {
+        wrap.innerHTML = '<p class="subpage-empty">暂无文字记录</p>';
+        return;
+      }
+      texts.forEach((entry) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "text-list-item";
+        btn.innerHTML = `<div class="line-date">${entry.dateKey} · ${entry.type || "训练"} · ${entry.duration || "—"}</div><div class="line-body">${escapeHtml((entry.record || "").trim())}</div>`;
+        btn.addEventListener("click", () => openRecordFromSummary(entry.dateKey, "text-list"));
+        wrap.appendChild(btn);
+      });
+    }
+    function openRecordFromSummary(dateKey, returnTo) {
+      const store = loadStore();
+      const entry = store.entries?.[dateKey];
+      if (!entry) {
+        showToast("该日暂无记录");
+        return;
+      }
+      state.selectedType = entry.type;
+      openRecordForm(dateKey, entry.type, entry.duration, entry.record, true, returnTo, entry.media || []);
+      const toastMap = {
+        summary: "查看记录 · 确认后返回汇总",
+        album: "查看记录 · 确认后返回相册",
+        "text-list": "查看记录 · 确认后返回文字汇总",
+        calendar: "已练记录 · 可编辑",
+      };
+      showToast(toastMap[returnTo] || "查看记录");
+    }
+    function navigateAfterRecordConfirm() {
+      const dest = state.recordReturnTo;
+      state.recordReturnTo = "select";
+      state.recordMedia = [];
+      state.pendingDate = null;
+      if (dest === "summary") {
+        showView("summary");
+        return;
+      }
+      if (dest === "album") {
+        showView("album");
+        return;
+      }
+      if (dest === "text-list") {
+        showView("text-list");
+        return;
+      }
+      showView("calendar");
+      renderCalendar();
+    }
+    function navigateRecordBack() {
+      const dest = state.recordReturnTo;
+      const key = state.pendingDate;
+      const type = state.selectedType;
+      if (dest === "summary") {
+        state.pendingDate = null;
+        state.recordMedia = [];
+        showView("summary");
+        return;
+      }
+      if (dest === "album") {
+        state.pendingDate = null;
+        state.recordMedia = [];
+        showView("album");
+        return;
+      }
+      if (dest === "text-list") {
+        state.pendingDate = null;
+        state.recordMedia = [];
+        showView("text-list");
+        return;
+      }
+      if (dest === "calendar") {
+        state.pendingDate = null;
+        state.recordMedia = [];
+        showView("calendar");
+        return;
+      }
+      if (key) {
+        saveDraft(key, {
+          type,
+          duration: document.getElementById("duration").value,
+          record: document.getElementById("record").value,
+          media: state.recordMedia,
+          lastPage: "recordForm",
+        });
+      }
+      openSelectType(key, type);
+    }
+    function getDaysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+
+    function renderCalendar() {
+      purgeExpiredPlans();
+      const y = state.year, m = state.month;
+      document.getElementById("month-label").textContent = `${y}-${m + 1}`;
+      const grid = document.getElementById("days-grid");
+      grid.innerHTML = "";
+      const store = loadStore();
+      const firstDow = new Date(y, m, 1).getDay();
+      const days = getDaysInMonth(y, m);
+
+      for (let i = 0; i < firstDow; i++) {
+        const empty = document.createElement("div");
+        empty.className = "day-cell empty";
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= days; d++) {
+        const key = dateKey(y, m, d);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-cell";
+        btn.dataset.date = key;
+        const practiced = store.entries?.[key];
+        const planned = store.plans?.[key]?.marked;
+        const today = isToday(y, m, d);
+
+        if (practiced) {
+          btn.classList.add("practiced");
+          btn.innerHTML = `<img class="day-star-img" src="${ASSETS.star}" alt="已练" />`;
+        } else if (planned && isFutureDateKey(key)) {
+          btn.classList.add("planned");
+          btn.innerHTML = `<img class="day-plan-marker" src="${ASSETS.planMarker}" alt="已计划" /><span class="day-num">${d}</span>`;
+        } else if (today) {
+          btn.classList.add("today");
+          btn.innerHTML = `<img class="day-bg" src="${ASSETS.tennisBall}" alt="" /><span class="day-num">${d}</span>`;
+        } else {
+          btn.innerHTML = `<img class="day-bg" src="${ASSETS.dayCircle}" alt="" /><span class="day-num">${d}</span>`;
+        }
+        btn.addEventListener("click", () => onDateClick(key));
+        grid.appendChild(btn);
+      }
+      updateDebug();
+    }
+
+    function ensureDraft(key) {
+      const store = loadStore();
+      if (!store.drafts) store.drafts = {};
+      if (!store.drafts[key]) store.drafts[key] = { lastPage: "selectType" };
+      saveStore(store);
+    }
+    function saveDraft(key, patch) {
+      const store = loadStore();
+      if (!store.drafts) store.drafts = {};
+      store.drafts[key] = { ...store.drafts[key], ...patch };
+      saveStore(store);
+    }
+
+    function setPlanToggleUi(toggleEl, on) {
+      const knob = toggleEl.querySelector(".plan-toggle-knob");
+      toggleEl.setAttribute("aria-pressed", on ? "true" : "false");
+      knob.src = on ? ASSETS.planKnobOn : ASSETS.planKnobOff;
+    }
+
+    function updatePlanToggleUi(marked, reminderOn) {
+      const toggle = document.getElementById("plan-toggle");
+      const reminderToggle = document.getElementById("plan-reminder-toggle");
+      const note = document.getElementById("plan-note");
+      const lead = document.getElementById("plan-reminder-lead");
+      const ball = document.querySelector(".plan-ball");
+      const screen = document.getElementById("screen-plan");
+      setPlanToggleUi(toggle, marked);
+      screen.classList.toggle("is-marked", marked);
+      ball.src = marked ? ASSETS.planBallMarked : ASSETS.planBall;
+      note.disabled = !marked;
+      reminderToggle.disabled = !marked;
+      if (!marked) {
+        setPlanToggleUi(reminderToggle, false);
+        lead.disabled = true;
+        return;
+      }
+      const remind = reminderOn === true;
+      setPlanToggleUi(reminderToggle, remind);
+      lead.disabled = !remind;
+    }
+
+    function openPlan(key) {
+      const store = loadStore();
+      const plan = store.plans?.[key];
+      state.pendingDate = key;
+      document.getElementById("plan-note").value = plan?.note || "";
+      document.getElementById("plan-reminder-lead").value = plan?.reminderLead || "";
+      updatePlanToggleUi(!!plan?.marked, !!plan?.reminder);
+      showView("plan");
+    }
+
+    function onDateClick(key) {
+      purgeExpiredPlans();
+      const store = loadStore();
+      const entry = store.entries?.[key];
+      state.pendingDate = key;
+      if (entry) {
+        state.selectedType = entry.type;
+        openRecordForm(key, entry.type, entry.duration, entry.record, true, "calendar", entry.media || []);
+        showToast("已练记录 · 可编辑");
+        return;
+      }
+      if (isFutureDateKey(key)) {
+        openPlan(key);
+        return;
+      }
+      clearPlan(key);
+      const draft = store.drafts?.[key];
+      if (draft?.lastPage === "recordForm" && (draft.type || draft.duration || draft.record || (draft.media && draft.media.length))) {
+        state.selectedType = draft.type || "日常训练";
+        openRecordForm(key, draft.type, draft.duration, draft.record, false, "select", draft.media || []);
+        return;
+      }
+      if (draft?.type) {
+        state.selectedType = draft.type;
+        openSelectType(key, draft.type);
+        return;
+      }
+      ensureDraft(key);
+      openSelectType(key, null);
+    }
+
+    function openSelectType(key, preselect) {
+      state.pendingDate = key;
+      state.selectedType = preselect;
+      document.querySelectorAll(".type-btn").forEach((btn) => {
+        btn.classList.toggle("selected", btn.dataset.type === preselect);
+      });
+      showView("select");
+    }
+
+    function openRecordForm(key, type, duration, record, isEdit, returnTo, media) {
+      const t = type || "日常训练";
+      state.selectedType = t;
+      state.pendingDate = key;
+      state.recordReturnTo = returnTo || (isEdit ? "calendar" : "select");
+      state.recordMedia = (media || []).map((m) => ({ ...m }));
+      document.getElementById("record-type-label").textContent = t;
+      document.getElementById("duration").value = duration || "";
+      document.getElementById("record").value = record || "";
+      document.getElementById("record").placeholder = RECORD_HINTS[t] || RECORD_HINTS["日常训练"];
+      renderRecordMedia();
+      showView("record");
+      if (!isEdit) {
+        saveDraft(key, {
+          type: t,
+          lastPage: "recordForm",
+          duration: duration || "",
+          record: record || "",
+          media: state.recordMedia,
+        });
+      }
+    }
+
+    document.getElementById("prev-month").addEventListener("click", () => {
+      state.month--;
+      if (state.month < 0) { state.month = 11; state.year--; }
+      renderCalendar();
+    });
+    document.getElementById("next-month").addEventListener("click", () => {
+      state.month++;
+      if (state.month > 11) { state.month = 0; state.year++; }
+      renderCalendar();
+    });
+    document.getElementById("back-from-plan").addEventListener("click", () => {
+      state.pendingDate = null;
+      showView("calendar");
+    });
+    document.getElementById("plan-toggle").addEventListener("click", () => {
+      const key = state.pendingDate;
+      if (!key) return;
+      const toggle = document.getElementById("plan-toggle");
+      const marked = toggle.getAttribute("aria-pressed") !== "true";
+      const store = loadStore();
+      if (!store.plans) store.plans = {};
+      if (marked) {
+        const prev = store.plans[key] || {};
+        store.plans[key] = {
+          ...prev,
+          marked: true,
+          note: document.getElementById("plan-note").value,
+          savedAt: Date.now(),
+        };
+        showToast("已标记 · 这天要打球");
+      } else {
+        delete store.plans[key];
+        showToast("已取消标记");
+      }
+      saveStore(store);
+      updatePlanToggleUi(marked, marked && !!store.plans[key]?.reminder);
+      renderCalendar();
+    });
+    document.getElementById("plan-reminder-toggle").addEventListener("click", () => {
+      const key = state.pendingDate;
+      if (!key) return;
+      const store = loadStore();
+      if (!store.plans?.[key]?.marked) return;
+      const toggle = document.getElementById("plan-reminder-toggle");
+      const reminder = toggle.getAttribute("aria-pressed") !== "true";
+      store.plans[key].reminder = reminder;
+      if (reminder) {
+        store.plans[key].reminderLead = document.getElementById("plan-reminder-lead").value;
+      }
+      saveStore(store);
+      updatePlanToggleUi(true, reminder);
+    });
+    document.getElementById("plan-reminder-lead").addEventListener("input", (e) => {
+      const key = state.pendingDate;
+      if (!key) return;
+      const store = loadStore();
+      const plan = store.plans?.[key];
+      if (!plan?.marked || !plan.reminder) return;
+      plan.reminderLead = e.target.value;
+      saveStore(store);
+    });
+    document.getElementById("plan-note").addEventListener("input", (e) => {
+      const key = state.pendingDate;
+      if (!key) return;
+      const store = loadStore();
+      if (!store.plans?.[key]?.marked) return;
+      store.plans[key].note = e.target.value;
+      saveStore(store);
+    });
+    document.getElementById("back-from-select").addEventListener("click", () => {
+      const key = state.pendingDate;
+      if (key && state.selectedType) saveDraft(key, { type: state.selectedType, lastPage: "selectType" });
+      state.pendingDate = null;
+      showView("calendar");
+    });
+    document.getElementById("back-from-record").addEventListener("click", () => {
+      navigateRecordBack();
+    });
+    document.querySelectorAll(".type-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const type = btn.dataset.type;
+        const key = state.pendingDate;
+        state.selectedType = type;
+        document.querySelectorAll(".type-btn").forEach((b) => b.classList.toggle("selected", b === btn));
+        if (key) saveDraft(key, { type, lastPage: "selectType" });
+        openRecordForm(key, type, "", "", false, "select", []);
+      });
+    });
+    document.getElementById("duration").addEventListener("input", (e) => {
+      const key = state.pendingDate;
+      if (key) saveDraft(key, { duration: e.target.value, lastPage: "recordForm" });
+    });
+    document.getElementById("record").addEventListener("input", (e) => {
+      const key = state.pendingDate;
+      if (key) saveDraft(key, { record: e.target.value, lastPage: "recordForm" });
+    });
+    document.getElementById("confirm-btn").addEventListener("click", () => {
+      const key = state.pendingDate;
+      if (!key) return;
+      const type = state.selectedType || "日常训练";
+      const duration = document.getElementById("duration").value.trim();
+      const record = document.getElementById("record").value.trim();
+      if (!duration) { showToast("请填写时长"); return; }
+      const store = loadStore();
+      if (!store.entries) store.entries = {};
+      store.entries[key] = {
+        type,
+        duration,
+        record,
+        media: state.recordMedia.map((m) => ({
+          id: m.id,
+          type: m.type,
+          dataUrl: m.dataUrl,
+          name: m.name,
+          width: m.width,
+          height: m.height,
+        })),
+        savedAt: Date.now(),
+      };
+      if (store.drafts) delete store.drafts[key];
+      if (!saveStore(store)) return;
+      showToast("已保存");
+      navigateAfterRecordConfirm();
+    });
+    document.getElementById("media-input").addEventListener("change", async (e) => {
+      const files = [...(e.target.files || [])];
+      e.target.value = "";
+      if (!files.length) return;
+      const btn = document.getElementById("confirm-btn");
+      btn.disabled = true;
+      try {
+        for (const file of files) {
+          const item = await prepareMediaFromFile(file);
+          if (item) state.recordMedia.push(item);
+        }
+        renderRecordMedia();
+        const key = state.pendingDate;
+        if (key && state.recordReturnTo === "select") {
+          saveDraft(key, { media: state.recordMedia, lastPage: "recordForm" });
+        }
+      } catch {
+        showToast("读取文件失败，请换一张较小的照片或视频");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    document.getElementById("nav-calendar").addEventListener("click", () => showView("calendar"));
+    document.getElementById("nav-summary").addEventListener("click", () => showView("summary"));
+    document.getElementById("summary-text-more").addEventListener("click", () => {
+      renderTextList();
+      showView("text-list");
+    });
+    document.getElementById("back-from-album").addEventListener("click", () => showView("summary"));
+    document.getElementById("back-from-text-list").addEventListener("click", () => showView("summary"));
+    document.getElementById("reset-data").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderCalendar();
+      showToast("已清空");
+    });
+
+    renderCalendar();
+    showView("calendar");
+
+    // 预览：?screen=select&frame=4 | ?screen=plan | ?screen=summary | #screen=plan&date=2026-05-21
+    (function applyDevPreview() {
+      const qs = new URLSearchParams(location.search || location.hash.replace(/^#/, ""));
+      const screen = qs.get("screen");
+      if (screen === "plan") {
+        const date = qs.get("date");
+        const now = new Date();
+        const fallback = dateKey(now.getFullYear(), now.getMonth(), now.getDate() + 7);
+        openPlan(date || fallback);
+        return;
+      }
+      if (screen === "summary") {
+        showView("summary");
+        return;
+      }
+      if (screen === "record") {
+        const now = new Date();
+        const key = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+        openRecordForm(key, "日常训练", "", "", false, "calendar", []);
+        return;
+      }
+      if (screen === "album") {
+        renderAlbum();
+        showView("album");
+        return;
+      }
+      if (screen === "text-list") {
+        renderTextList();
+        showView("text-list");
+        return;
+      }
+      if (screen !== "select") return;
+      const now = new Date();
+      const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      openSelectType(key, null);
+      const frame = qs.get("frame");
+      if (!frame) return;
+      const n = Math.min(4, Math.max(1, parseInt(frame, 10) || 1));
+      document.querySelectorAll(".racket-stage .anim-frame").forEach((el) => {
+        el.style.animation = "none";
+        el.style.opacity = "0";
+      });
+      const target = document.querySelector(`.anim-frame--${n}`);
+      if (target) target.style.opacity = "1";
+    })();
+  </script>
+</body>
+</html>
