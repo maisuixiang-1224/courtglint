@@ -241,6 +241,8 @@
       width: 50px;
       height: 44px;
       display: block;
+      transform: scale(1.2);
+      transform-origin: center center;
       filter: drop-shadow(0 3px 6px rgba(0,0,0,.18));
     }
     .day-cell.planned .day-plan-marker {
@@ -621,7 +623,7 @@
       cursor: default;
       opacity: 1;
     }
-    /* Figma 44:160 — 叠放顺序自下而上：more → 照片3 → 照片2 → 照片1 */
+    /* Figma 44:160 — 叠放顺序自下而上：相册入口(+) → 照片3 → 照片2 → 照片1 */
     .summary-photo-card--0 {
       left: -15px;
       top: 30px;
@@ -657,26 +659,38 @@
       height: 231.3px;
       transform: rotate(20deg);
       z-index: 1;
+      pointer-events: none;
     }
     .summary-photo-card--3 .photo-card-face {
+      position: relative;
+      width: 146px;
+      height: 193px;
       background: #d39494;
+      overflow: hidden;
     }
-    /* 标签为稿面绝对坐标（44:382–387），不随卡片旋转 */
-    .summary-photo-labels {
+    .summary-photo-card--3 .summary-album-more {
       position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 6;
-    }
-    .summary-photo-labels .photo-label {
-      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 11px;
+      border: none;
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.08);
       font-family: var(--font-cjk);
-      font-size: 12px;
-      font-weight: 400;
-      color: #fff;
-      white-space: nowrap;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      color: #1f1c1c;
+      cursor: pointer;
     }
-    .summary-photo-label--3 { left: 246px; top: 90px; }
+    .summary-photo-card--3 .summary-album-more:hover {
+      background: rgba(0, 0, 0, 0.14);
+    }
     .summary-text-wrap {
       position: absolute;
       left: 46px;
@@ -760,12 +774,22 @@
     }
     .summary-text-empty {
       position: absolute;
-      left: 85px;
-      top: 48px;
-      width: 232px;
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0 28px;
+      font-family: var(--font-cjk);
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.75);
+      font-weight: 400;
+      color: rgba(31, 28, 28, 0.55);
       text-align: center;
+      line-height: 1.5;
+      pointer-events: none;
     }
 
     /* —— 电子相册 / 文字汇总 —— */
@@ -860,6 +884,7 @@
       width: 152px;
       height: 59px;
       z-index: 2;
+      overflow: visible;
     }
     .record-type-outer {
       position: absolute;
@@ -891,10 +916,12 @@
     }
     .record-star {
       position: absolute;
-      left: 142px;
-      top: 103px;
+      left: calc(100% - 2px);
+      top: 50%;
       width: 50px;
       height: 44px;
+      transform: translate(-6px, calc(-50% - 6px)) scale(1.2);
+      transform-origin: center center;
       pointer-events: none;
       z-index: 3;
     }
@@ -1190,9 +1217,6 @@
       <img class="summary-screen-bg" src="assets/summary-bg.svg" alt="" />
       <div class="summary-photos-wrap">
         <div class="summary-photos-stack" id="summary-photos-stack"></div>
-        <div class="summary-photo-labels" aria-hidden="true">
-          <span class="photo-label summary-photo-label--3">more</span>
-        </div>
       </div>
       <div class="summary-text-wrap">
         <div class="summary-text-stack" id="summary-text-preview"></div>
@@ -1232,8 +1256,8 @@
           <div class="record-type-wrap">
             <div class="record-type-outer"></div>
             <div class="record-type-inner"><span id="record-type-label">日常训练</span></div>
+            <img class="record-star" src="assets/record-star-deco.svg" alt="" />
           </div>
-          <img class="record-star" src="assets/record-star-deco.svg" alt="" />
           <label class="record-label record-label--duration" for="duration">时长：</label>
           <input type="text" id="duration" />
           <label class="record-label record-label--text" for="record">记录：</label>
@@ -1610,6 +1634,26 @@
       const photoStack = document.getElementById("summary-photos-stack");
       photoStack.innerHTML = "";
       for (let i = 0; i < 4; i++) {
+        if (i === 3) {
+          const wrap = document.createElement("div");
+          wrap.className = "summary-photo-card summary-photo-card--3";
+          const face = document.createElement("span");
+          face.className = "photo-card-face";
+          const albumBtn = document.createElement("button");
+          albumBtn.type = "button";
+          albumBtn.className = "summary-album-more";
+          albumBtn.textContent = "+";
+          albumBtn.setAttribute("aria-label", "进入相片记录");
+          albumBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            renderAlbum();
+            showView("album");
+          });
+          face.appendChild(albumBtn);
+          wrap.appendChild(face);
+          photoStack.appendChild(wrap);
+          continue;
+        }
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `summary-photo-card summary-photo-card--${i}`;
@@ -1622,14 +1666,8 @@
                 btn.appendChild(el);
                 return el;
               })();
-        const item = i < 3 ? previewPhotos[i] : null;
-        if (i === 3) {
-          btn.setAttribute("aria-label", "more，进入相片记录");
-          btn.addEventListener("click", () => {
-            renderAlbum();
-            showView("album");
-          });
-        } else if (item) {
+        const item = previewPhotos[i] ?? null;
+        if (item) {
           applyMediaBox(face, item, SUMMARY_PHOTO_MAX_W, SUMMARY_PHOTO_MAX_H);
           face.classList.add("has-photo");
           face.appendChild(mediaThumbEl(item));
@@ -1641,14 +1679,16 @@
         photoStack.appendChild(btn);
       }
       const texts = getAllTextEntries();
+      const textWrap = document.querySelector("#screen-summary .summary-text-wrap");
+      textWrap.querySelector(".summary-text-empty")?.remove();
       const preview = document.getElementById("summary-text-preview");
       preview.innerHTML = "";
       const show = texts.slice(0, 3);
       if (!show.length) {
         const p = document.createElement("p");
         p.className = "summary-text-empty";
-        p.textContent = "暂无文字记录";
-        preview.appendChild(p);
+        p.textContent = "你记录下的文字会展示在这里";
+        textWrap.insertBefore(p, document.getElementById("summary-text-more"));
       } else {
         show.forEach((entry, idx) => {
           const btn = document.createElement("button");
